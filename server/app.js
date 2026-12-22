@@ -22,6 +22,18 @@ export function createApp({ db, mailer = createMailer(db), clock = () => new Dat
     next();
   }
 
+  // The lead with this id, but only if it is inside the user's scope.
+  // Out-of-scope leads look exactly like missing ones (404 below), so
+  // knowing an id is not enough to read or annotate someone else's lead.
+  function visibleLead(req, leadId) {
+    const scope = leadScope(req.user);
+    return (
+      db
+        .prepare(`SELECT leads.* FROM leads WHERE leads.id = ? AND (${scope.where})`)
+        .get(leadId, ...scope.params) ?? null
+    );
+  }
+
   app.get('/api/health', (req, res) => res.json({ ok: true }));
 
   app.get('/api/users', (req, res) => {
@@ -82,7 +94,7 @@ export function createApp({ db, mailer = createMailer(db), clock = () => new Dat
   });
 
   app.get('/api/leads/:id', requireUser, (req, res) => {
-    const lead = db.prepare('SELECT * FROM leads WHERE id = ?').get(Number(req.params.id));
+    const lead = visibleLead(req, Number(req.params.id));
     if (!lead) return res.status(404).json({ error: 'Lead not found' });
 
     const notes = db
@@ -99,7 +111,7 @@ export function createApp({ db, mailer = createMailer(db), clock = () => new Dat
   app.post('/api/leads/:id/notes', requireUser, (req, res) => {
     const text = req.body?.text?.trim();
     if (!text) return res.status(400).json({ error: 'Note text is required' });
-    const lead = db.prepare('SELECT id FROM leads WHERE id = ?').get(Number(req.params.id));
+    const lead = visibleLead(req, Number(req.params.id));
     if (!lead) return res.status(404).json({ error: 'Lead not found' });
 
     const result = db
