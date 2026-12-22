@@ -210,10 +210,11 @@ once (README calls this out), so the same attempt arrived two or more
 times and each arrival created a lead and sent an email.
 
 **Fix:**
-- New migration `005_leads_submission_id_unique.sql`:
-  `CREATE UNIQUE INDEX idx_leads_submission_id ON leads (submission_id)`.
-  SQLite treats NULLs as distinct, so leads without a submission id are
-  unaffected.
+- New migration `005_leads_submission_id_unique.sql`: first it clears
+  `submission_id` on later duplicate rows (the earliest lead keeps the id;
+  the rows themselves are preserved), then it creates a partial unique
+  index on non-NULL `submission_id` values. Leads without a submission id
+  are unaffected.
 - In `POST /api/leads`: normalize the id (missing/blank → NULL); if a lead
   with that id already exists, return its id with 201 and send nothing.
   Otherwise insert the lead *first*, then send the email. The early check
@@ -227,6 +228,9 @@ times and each arrival created a lead and sent an email.
   1 outbox email; a different `submission_id` → new lead and second email.
 - Concurrent: two identical requests fired together (`Promise.all`) →
   same lead id, 1 lead, 1 email.
+- Migration: a database staged at migration 004 that already contains two
+  leads with the same `submission_id` (as the live bug created) migrates
+  cleanly — all rows preserved, earliest keeps the id, later one cleared.
 
 **Before the fix:** both tests failed — sequentially the second request
 returned a different id (2 instead of 1), and concurrently the two
@@ -236,11 +240,12 @@ requests returned ids 1 and 2.
 *without* a `submission_id` still create separate leads (2 posts → 2
 leads, 2 emails), since those carry no id to deduplicate on.
 
-**Operational note:** the unique index in 005 will fail to build on a
-database that already contains duplicate non-NULL `submission_id` values
-from the period when this bug was live; those would need deduping first.
-The seeded/sample data has none (its leads have NULL ids), so it applies
-cleanly there.
+**Operational note:** migration 005 deduplicates existing rows itself
+(earliest lead keeps each `submission_id`, later copies have it cleared),
+so it applies on a database where this bug already created duplicates.
+For rollout, intake should still be paused and old instances drained
+before applying it: an old copy does no deduping, so it could create
+another duplicate row — or a second email — during the cutover window.
 
 ---
 
