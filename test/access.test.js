@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { startTestServer, addUser } from './helpers.js';
+import { leadScope } from '../server/lib/access.js';
 
 // Users: 1 admin/sales, 2 manager/sales, 3 manager/accounts,
 //        4 member/sales, 5 member/accounts
@@ -90,4 +91,8 @@ test('notes: out-of-scope leads cannot be annotated', async () => {
   } finally {
     await t.close();
   }
+});
+
+test('unknown roles fail closed instead of falling through to member scope', () => {
+  assert.deepEqual(leadScope({ id: 9, role: 'auditor', team: 'sales' }), { where: '1 = 0', params: [] });
 });
