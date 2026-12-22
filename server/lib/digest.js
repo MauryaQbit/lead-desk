@@ -11,6 +11,16 @@ export function digestWindow(now = new Date()) {
   return { ymd, start, end };
 }
 
+// The IST day containing `now`, with both boundaries pinned to +05:30.
+export function istDayWindow(now = new Date()) {
+  const ymd = new Date(now.getTime() + IST_OFFSET_MS).toISOString().slice(0, 10);
+  return {
+    ymd,
+    start: new Date(`${ymd}T00:00:00+05:30`),
+    end: new Date(`${ymd}T23:59:59.999+05:30`),
+  };
+}
+
 export async function runDigest(db, mailer, now = new Date()) {
   const { ymd, start, end } = digestWindow(now);
   const leads = db
