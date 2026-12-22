@@ -17,14 +17,14 @@ my own OpenCode client and added to or substituted for the summary parts
 of this file before submission. No conversations, test results, or
 development activities below have been invented.
 
-Session context: OpenCode (Muse Ember model), 23 December 2026, working
+Session context: OpenCode , 23 December 2026, working
 in my fork of `devmojito/lead-desk` at `github.com/MauryaQbit/lead-desk`.
 
 ---
 
 ## My contribution and the AI's assistance
 
-I estimate my own contribution to this assignment at approximately 50% of
+I estimate my own contribution to this assignment at approximately 70% of
 the overall effort, with the remaining work involving AI assistance. That
 figure is my overall assessment as the student responsible for the
 submission; I did not track time per task, so I have not split individual
@@ -203,7 +203,7 @@ instruction rounds and completion reports between stages.
   environment, so the summary log above cannot be replaced with a verbatim
   transcript here. The log is a summary, and my prompts are not reproduced
   verbatim in this file.
-- My approximately 50% contribution figure is my own overall estimate as
+- My approximately 70% contribution figure is my own overall estimate as
   instructed above; no per-task time records were kept, so no finer split
   is claimed.
 - Beyond the prompts, reviews, and decisions recorded in this conversation,
