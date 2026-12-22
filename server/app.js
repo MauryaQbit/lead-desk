@@ -48,36 +48,20 @@ export function createApp({ db, mailer = createMailer(db), clock = () => new Dat
     }
     const leadTeam = TEAMS.includes(team) ? team : 'sales';
 
-    // The form reuses one submission_id per attempt (it only mints a new
-    // one after a successful send), so a double tap or a retry on a slow
-    // connection arrives with an id we have already stored. Treat that
-    // as the same submission instead of storing and emailing twice.
-    const trimmedSubmissionId = submission_id == null ? null : String(submission_id).trim();
-    const submissionId = trimmedSubmissionId ? trimmedSubmissionId : null;
+    const submissionId = submission_id == null ? null : String(submission_id).trim() || null;
 
-    const findBySubmissionId = () =>
-      submissionId
-        ? db.prepare('SELECT id FROM leads WHERE submission_id = ?').get(submissionId)
-        : null;
+    // Claim the submission_id atomically, before sending any email.
+    const result = db
+      .prepare(
+        `INSERT INTO leads (name, email, phone, message, team, submission_id)
+         VALUES (?, ?, ?, ?, ?, ?)
+         ON CONFLICT (submission_id) WHERE submission_id IS NOT NULL DO NOTHING`,
+      )
+      .run(name.trim(), email.trim(), phone ?? null, message.trim(), leadTeam, submissionId);
 
-    const existing = findBySubmissionId();
-    if (existing) {
+    if (result.changes === 0) {
+      const existing = db.prepare('SELECT id FROM leads WHERE submission_id = ?').get(submissionId);
       return res.status(201).json({ id: Number(existing.id) });
-    }
-
-    // Insert before sending the thank-you email, and let the unique index
-    // on submission_id be the final guard: if two identical requests race
-    // past the check above, one insert wins and the loser falls through
-    // the catch with the winner's id and sends no second email.
-    let result;
-    try {
-      result = db
-        .prepare('INSERT INTO leads (name, email, phone, message, team, submission_id) VALUES (?, ?, ?, ?, ?, ?)')
-        .run(name.trim(), email.trim(), phone ?? null, message.trim(), leadTeam, submissionId);
-    } catch (err) {
-      const winner = findBySubmissionId();
-      if (!winner) throw err;
-      return res.status(201).json({ id: Number(winner.id) });
     }
 
     await mailer.send({

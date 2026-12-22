@@ -215,13 +215,13 @@ times and each arrival created a lead and sent an email.
   the rows themselves are preserved), then it creates a partial unique
   index on non-NULL `submission_id` values. Leads without a submission id
   are unaffected.
-- In `POST /api/leads`: normalize the id (missing/blank → NULL); if a lead
-  with that id already exists, return its id with 201 and send nothing.
-  Otherwise insert the lead *first*, then send the email. The early check
-  alone would still race when two identical requests arrive together on
-  different Lambda copies, so the unique index is the real guard: the
-  losing insert throws, the handler looks up the winner's id, and returns
-  it without sending a second email.
+- In `POST /api/leads`: normalize the id (missing/blank → NULL), then claim
+  it with a single atomic
+  `INSERT ... ON CONFLICT (submission_id) WHERE submission_id IS NOT NULL
+  DO NOTHING` before sending any email. If the insert claims no row, the
+  submission was already stored: return that lead's id with 201 and send
+  nothing. Because the claim is one statement, two identical requests
+  racing on different Lambda copies still produce one lead and one email.
 
 **Regression test (`test/idempotent-leads.test.js`):**
 - Sequential: same `submission_id` twice → same lead id returned, 1 lead,
