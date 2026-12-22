@@ -7,13 +7,10 @@ presenting it as one. The OpenCode environment used for this work offered
 me no share-link or transcript-export tool that I could call, so there is
 no public link to paste here.
 
-To keep this accurate, the contents are separated into:
-
-1. **Verbatim excerpts of my prompts** (labelled and shortened where noted)
-   — the actual instructions I gave.
-2. **A chronological summary log** of the development work, written from
-   the session's tool outputs (commands run, test results, commit hashes).
-   This is a summary, not verbatim assistant messages.
+This file contains a chronological summary log of the development work,
+written from the session's tool outputs (commands run, test results,
+commit hashes). It is a summary, not verbatim assistant messages, and it
+does not reproduce my prompts verbatim.
 
 If an unedited export is required for grading, it should be exported from
 my own OpenCode client and added to or substituted for the summary parts
@@ -33,7 +30,7 @@ figure is my overall assessment as the student responsible for the
 submission; I did not track time per task, so I have not split individual
 commits or bugs into percentages.
 
-**What I did (supported by the prompts and records below):**
+**What I did:**
 
 - I supplied the job description and assignment brief, then asked for help
   understanding what the assignment required and how the existing app was
@@ -80,91 +77,11 @@ and Git identity.
 
 ---
 
-## My prompts (verbatim excerpts)
-
-### Prompt 1 — understand the assignment
-
-I pasted the internship job description and the assignment PDF
-(Marketing Mojito, Software Developer Intern), ending with (verbatim):
-
-> "here the jd and ine pdf have assingment understand this assingment and tell how you do this"
-
-In response, the AI worked through the upstream repository — README,
-`server/lib/digest.js`, `server/lib/access.js`, `server/app.js`,
-`server/db.js`, the mailer, the migrations, the tests and
-`EnquiryForm.jsx` — and gave me an analysis of the six problems and a
-test-first plan. No code was changed at this stage.
-
-### Prompt 2 — implement all six fixes (key excerpts, verbatim)
-
-> "Act as a professional Software Engineer working on a real-world
-> production bug-fixing assignment."
->
-> "You MUST investigate, reproduce, test, and fix all six bugs."
->
-> "Never claim a test failed before the fix unless you actually ran it and
-> observed the failure."
->
-> "Create one meaningful commit per bug whenever practical."
->
-> "You are NOT authorized to submit the assignment. Do not: Send any email.
-> Contact HR. … STOP before contacting HR or submitting the assignment."
->
-> "After completing the entire development task, DO NOT submit anything.
-> Stop and provide me with a detailed completion report … WAIT FOR MY
-> EXPLICIT APPROVAL BEFORE TAKING ANY SUBMISSION ACTION."
-
-The full prompt also specified the per-bug requirements summarised above,
-the `INCIDENTS.md` structure, and this transcript requirement.
-
-### Prompt 3 — existing-PR study and code-quality review (key excerpts)
-
-After reviewing the completion report from the first implementation, I
-added requirements (verbatim excerpts):
-
-> "Before writing or modifying any code, thoroughly inspect the repository's
-> existing Pull Requests. This is a mandatory requirement."
->
-> "Do not add unnecessary comments. … Only write comments when they explain
-> genuinely non-obvious business logic, important edge cases, security
-> constraints, or implementation decisions."
->
-> "Complete the implementation and testing, but remember the previous
-> instruction: DO NOT SUBMIT THE ASSIGNMENT OR EMAIL HR. Wait for my
-> explicit approval."
-
-This instruction arrived after the initial implementation had already been
-completed and pushed to my fork, so the PR study was done retrospectively
-and any justified improvements were then made as additional commits
-(step 13–14 below). I am recording that timing here rather than implying
-the study happened first.
-
-### Prompt 4 — incident report format
-
-I then provided the structure I wanted for the final incident report
-(Incident 01–06 with Problem / Root Cause / Implementation / Regression
-Test / Verification, followed by a final verification table). Its summary
-numbers (13 regression tests added, 17 total passing) match the verified
-results below.
-
-### Prompt 5 — this transcript revision (key excerpts)
-
-> "I want you to revise `TRANSCRIPT.md` to accurately represent this project
-> as a collaborative effort between me (the student developer) and AI
-> assistance."
->
-> "My contribution was approximately 50%, with the remaining work involving
-> AI assistance."
->
-> "Do not push additional changes without my explicit approval."
-
----
-
 ## Chronological log (summary, written from session tool outputs)
 
 Several actions below were executed by the AI inside the OpenCode session
-under my direction and GitHub/Git identity; my review points are the
-prompts above and the completion reports between stages.
+under my direction and GitHub/Git identity; my review points were the
+instruction rounds and completion reports between stages.
 
 1. **Environment and fork.** Node v24.16.0 / npm 11.13.0 / git / GitHub CLI
    were checked; I was already authenticated to GitHub as `MauryaQbit`.
@@ -230,7 +147,7 @@ prompts above and the completion reports between stages.
     of this file were written and the fork was pushed
     (`github.com/MauryaQbit/lead-desk`). No email was sent and nothing was
     submitted to Marketing Mojito. I then reviewed the completion report
-    and issued Prompt 3.
+    and added the PR-study and code-quality requirements.
 13. **Existing-PR study.** Following my instruction, all 7 upstream PRs
     (6 open, 1 closed, 0 merged) were listed with the GitHub CLI; their
     descriptions, commit histories, server diffs, and reviews/comments
@@ -254,7 +171,7 @@ prompts above and the completion reports between stages.
     keeping only genuinely non-obvious ones, per my clean-code rules
     (`6fc38b1`, with documentation updates).
 15. **Incident report and final verification.** I provided the report
-    structure in Prompt 4, and the completed report was produced from the
+    structure for this stage, and the completed report was produced from the
     verified results: `npm test` passes 17/17 (4 pre-existing + 13 new) in
     local timezone and with `TZ=UTC`. Work stopped again for my review;
     still no email or submission to Marketing Mojito.
@@ -284,8 +201,8 @@ prompts above and the completion reports between stages.
 
 - There is no share link or unedited chat export available from this
   environment, so the summary log above cannot be replaced with a verbatim
-  transcript here. The excerpts in the prompt sections are verbatim;
-  everything else is labelled summary.
+  transcript here. The log is a summary, and my prompts are not reproduced
+  verbatim in this file.
 - My approximately 50% contribution figure is my own overall estimate as
   instructed above; no per-task time records were kept, so no finer split
   is claimed.
