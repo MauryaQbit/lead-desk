@@ -28,7 +28,6 @@ test('leads list uses a constant number of queries and keeps owner/notes fields'
       }
     }
 
-    // Count every prepared statement the request handler runs.
     const originalPrepare = t.db.prepare.bind(t.db);
     let prepareCalls = 0;
     t.db.prepare = (...args) => {
@@ -40,8 +39,6 @@ test('leads list uses a constant number of queries and keeps owner/notes fields'
 
     assert.equal(res.status, 200);
     assert.equal(res.body.length, 50);
-    // 1 query to load the signed-in user + 1 query for the list.
-    // The old per-lead owner/notes lookups would add 2 queries per lead.
     assert.ok(prepareCalls <= 2, `expected at most 2 queries, got ${prepareCalls}`);
 
     const byName = new Map(res.body.map((lead) => [lead.name, lead]));

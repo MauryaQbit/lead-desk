@@ -22,9 +22,7 @@ export function createApp({ db, mailer = createMailer(db), clock = () => new Dat
     next();
   }
 
-  // The lead with this id, but only if it is inside the user's scope.
-  // Out-of-scope leads look exactly like missing ones (404 below), so
-  // knowing an id is not enough to read or annotate someone else's lead.
+  // Out-of-scope leads return the same 404 as missing ones.
   function visibleLead(req, leadId) {
     const scope = leadScope(req.user);
     return (
@@ -74,9 +72,6 @@ export function createApp({ db, mailer = createMailer(db), clock = () => new Dat
   });
 
   app.get('/api/stats', (req, res) => {
-    // Count from the database for today (IST) instead of keeping a
-    // per-process counter: Lambda runs many copies, and a fresh or
-    // thawed copy would otherwise restart at zero.
     const { start, end } = istDayWindow(clock());
     const { count } = db
       .prepare('SELECT COUNT(*) AS count FROM leads WHERE created_at >= ? AND created_at <= ?')
@@ -86,9 +81,6 @@ export function createApp({ db, mailer = createMailer(db), clock = () => new Dat
 
   app.get('/api/leads', requireUser, (req, res) => {
     const scope = leadScope(req.user);
-    // One query for the whole list: join the owner and aggregate the
-    // notes counts up front instead of querying per lead (N+1), which
-    // costs a network round trip each against the hosted database.
     const rows = db
       .prepare(
         `SELECT leads.*, users.name AS owner_name, COALESCE(notes_agg.notes_count, 0) AS notes_count

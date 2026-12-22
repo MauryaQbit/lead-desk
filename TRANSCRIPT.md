@@ -150,9 +150,46 @@ transcript requirement.
     ("fix: discover tests with glob pattern in npm test").
 12. **Documentation.** Wrote `INCIDENTS.md` (per-incident problem,
     investigation, reproduction, root cause, fix rationale, and the actual
-    before/after test results above) and this file. No email was sent and
-    nothing was submitted to Marketing Mojito, per the user's instructions;
-    work stopped for the user's review and approval.
+    before/after test results above) and this file, and pushed the fork:
+    `github.com/MauryaQbit/lead-desk`. No email was sent and nothing was
+    submitted to Marketing Mojito, per the user's instructions.
+13. **Existing-PR study (added by the user after step 12).** The user then
+    required a study of upstream PRs before finalising, plus a stricter
+    no-unnecessary-comments pass and an independent review. The AI listed
+    all upstream PRs with the GitHub CLI (7 total: 6 open, 1 closed, 0
+    merged), read their descriptions, commit histories and actual diffs
+    for the server code, and checked reviews/comments via the GitHub API.
+    Findings: there are no maintainer reviews on any PR; PR #2 received the
+    only substantive bot review (CodeRabbit: recoverable thank-you
+    delivery, rejecting reused ids with different payloads, and two
+    documentation/rollout notes), other PRs had only "skipped review"
+    bot boilerplate, and PR #5's Copilot review could not run (quota).
+    All seven PRs converged on the same core fixes already implemented
+    here. Approaches considered but not adopted: extra index migrations,
+    a separate `lead_submissions` table, an `Intl`-based timezone helper,
+    a frontend in-flight guard, half-open digest windows, and CodeRabbit's
+    pending-email and payload-conflict suggestions (both beyond the
+    assignment's specified behaviour).
+14. **PR-review improvements (each test-first where behaviour changed).**
+    (a) Unknown roles now fail closed (`1 = 0`) instead of falling through
+    to member scope — new unit test failed before, passes after. Committed
+    `d3fdb83`. (b) Migration 005 now clears `submission_id` on later
+    duplicate rows (earliest kept, rows preserved) before creating the
+    partial unique index, so it applies on databases where the bug already
+    created duplicates — new staged-migration test failed before with
+    "UNIQUE constraint failed", passes after. Committed `9acc3dc`.
+    (c) The submission handler now claims the id with one atomic
+    `INSERT ... ON CONFLICT ... DO NOTHING` instead of check-then-insert
+    with a catch block; behaviour unchanged (all idempotency tests pass
+    before and after, and the no-id manual check still passes). Committed
+    `3ddc17c`. (d) Removed or trimmed comments that restated the code,
+    keeping only genuinely non-obvious ones (the 404-indistinguishability
+    security note, the atomic-claim note, one timezone-boundary note, and
+    migration/test-fixture context), per the user's clean-code rules.
+15. **Final verification.** `npm test` passes 17/17 (4 pre-existing + 13
+    new). `INCIDENTS.md` and this file were updated to match. Work then
+    stopped again for the user's review; still no email or submission to
+    Marketing Mojito.
 
 ## Design decisions worth noting
 
@@ -166,5 +203,11 @@ transcript requirement.
   `istDayWindow()` helper), consistent with the digest window.
 - The notes repair is a **new migration (004)**, not an edit to 003,
   because the runner never re-applies recorded migrations.
-- Idempotency has two layers: an early existing-id check (fast path, no
-  email) and the unique index (race-safe final guard across Lambda copies).
+- Idempotency is claimed by one atomic `INSERT ... ON CONFLICT
+  (submission_id) WHERE submission_id IS NOT NULL DO NOTHING` against a
+  partial unique index, before any email is sent; a retry finds the
+  existing row and returns its id without emailing again. Migration 005
+  first clears the id on later pre-existing duplicate rows (keeping the
+  earliest lead per id) so the index builds on already-affected databases.
+- Unrecognised roles fail closed (`1 = 0`) in `leadScope()` rather than
+  falling through to member scope.

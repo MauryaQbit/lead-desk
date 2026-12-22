@@ -36,7 +36,6 @@ test('repeated submission_id returns the same lead and sends one thank-you email
     assert.equal(count(t, 'leads'), 1);
     assert.equal(count(t, 'outbox'), 1);
 
-    // A different submission_id is a genuinely new enquiry.
     const third = await t.request('/api/leads', {
       method: 'POST',
       body: { ...payload, submission_id: 'sub-2' },

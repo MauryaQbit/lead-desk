@@ -53,14 +53,10 @@ test('list: admin sees all, managers see only their team, members only own or un
 test('detail: out-of-scope leads return 404', async () => {
   const { t, ids } = await setup();
   try {
-    // Sales manager cannot open an accounts lead; admin can.
     assert.equal((await t.request(`/api/leads/${ids.accountsMine}`, { userId: 2 })).status, 404);
     assert.equal((await t.request(`/api/leads/${ids.accountsMine}`, { userId: 1 })).status, 200);
-    // Accounts manager cannot open a sales lead.
     assert.equal((await t.request(`/api/leads/${ids.salesMine}`, { userId: 3 })).status, 404);
-    // Member cannot open a lead assigned to someone else on their own team.
     assert.equal((await t.request(`/api/leads/${ids.salesOtherOwner}`, { userId: 4 })).status, 404);
-    // Member can open their own and unassigned team leads.
     assert.equal((await t.request(`/api/leads/${ids.salesMine}`, { userId: 4 })).status, 200);
     assert.equal((await t.request(`/api/leads/${ids.salesUnassigned}`, { userId: 4 })).status, 200);
   } finally {

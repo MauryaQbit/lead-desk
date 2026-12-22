@@ -4,14 +4,12 @@ const SALES_HEAD = 'sales-head@leaddesk.example';
 // The daily summary covers "yesterday" in India (IST).
 export function digestWindow(now = new Date()) {
   const ymd = new Date(now.getTime() - 24 * 60 * 60 * 1000 + IST_OFFSET_MS).toISOString().slice(0, 10);
-  // Pin both boundaries to IST explicitly; the server's local timezone
-  // (UTC on Lambda, whatever the laptop is set to) must not shift the window.
+  // Explicit +05:30 on both boundaries: server-local time must not shift the window.
   const start = new Date(`${ymd}T00:00:00+05:30`);
   const end = new Date(`${ymd}T23:59:59.999+05:30`);
   return { ymd, start, end };
 }
 
-// The IST day containing `now`, with both boundaries pinned to +05:30.
 export function istDayWindow(now = new Date()) {
   const ymd = new Date(now.getTime() + IST_OFFSET_MS).toISOString().slice(0, 10);
   return {

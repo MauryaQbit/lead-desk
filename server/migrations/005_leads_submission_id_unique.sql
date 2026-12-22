@@ -1,6 +1,5 @@
--- Keep the earliest lead per submission_id and clear the id on later
--- duplicates, so the index can be built on databases where the duplicate
--- bug already created rows. The leads themselves are preserved.
+-- Clear submission_id on later duplicates (earliest lead keeps it) so the
+-- index can build on databases where the duplicate bug already ran.
 UPDATE leads
 SET submission_id = NULL
 WHERE submission_id IS NOT NULL

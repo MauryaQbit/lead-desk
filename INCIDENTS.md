@@ -139,7 +139,8 @@ annotate any lead, regardless of team or assignment.
 
 **Fix:**
 - `access.js`: admin → all leads; manager → `leads.team = user.team`;
-  member rule unchanged.
+  member rule unchanged; any other role matches nothing (`1 = 0`) instead
+  of falling through to the member rule.
 - `app.js`: added a `visibleLead()` helper that fetches a lead only if it
   is inside the caller's scope, and used it in both the detail and
   add-note routes. Out-of-scope leads return the same 404 as a missing
@@ -149,8 +150,9 @@ annotate any lead, regardless of team or assignment.
 end-to-end with five seeded leads (sales/accounts × assigned/unassigned):
 list visibility for admin, both managers, both members; detail access
 (404 across teams and for a member viewing someone else's lead, 200 for
-legitimate access); and note creation (404 across teams with nothing
-written to the DB, 201 within scope).
+legitimate access); note creation (404 across teams with nothing written
+to the DB, 201 within scope); and a unit check that an unrecognised role
+gets the fail-closed `1 = 0` scope.
 
 **Before the fix:** all 3 tests failed — the sales manager's list included
 `Accounts Mine` and `Accounts Open`, opening an accounts lead returned
@@ -251,12 +253,14 @@ another duplicate row — or a second email — during the cutover window.
 
 ## Final verification
 
-- `npm test`: **15 pass / 0 fail** (4 pre-existing + 11 new regression
-  tests), and the same result with `TZ=UTC`.
+- `npm test`: **17 pass / 0 fail** (4 pre-existing + 13 new regression
+  tests).
 - Clean database: migrations 001–005 apply in order; running migrate
   again applies nothing.
-- Existing-database path: covered by the staged migration test in
-  Incident 5 (004 repairs a database already at 003).
+- Existing-database paths: covered by the staged migration tests in
+  Incident 5 (004 repairs a database already at 003) and Incident 6
+  (005 applies on a database that already contains duplicate
+  submission ids).
 - App starts successfully (`node server/index.js`, `/api/health` OK);
   `npm run build` succeeds for the frontend, which needed no changes.
 - No API response shapes changed: stats still returns `{ leadsToday }`,

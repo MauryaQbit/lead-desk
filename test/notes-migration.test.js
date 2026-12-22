@@ -37,17 +37,14 @@ test('pending migrations repair notes left empty by migration 003', () => {
     copyFileSync(join(migrationsDir, '003_notes_content.sql'), join(staging, '003_notes_content.sql'));
     migrate(db, staging);
 
-    // A note written after 003, with real content, must not be overwritten.
     db.prepare('INSERT INTO notes (lead_id, author_id, body, content) VALUES (?, 1, ?, ?)').run(
       leadId,
       'Original body',
       'Edited content',
     );
 
-    // Sanity check on the staged production state: 003 left content empty.
     assert.equal(db.prepare('SELECT content FROM notes WHERE id = ?').get(oldNoteId).content, null);
 
-    // Now apply whatever migrations are pending in the real migrations dir.
     const ran = migrate(db);
     assert.ok(ran.length > 0, 'expected a repair migration to run');
 

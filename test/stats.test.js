@@ -4,8 +4,6 @@ import { startTestServer } from './helpers.js';
 import { createApp } from '../server/app.js';
 import { createMailer } from '../server/lib/mailer.js';
 
-// Starts a second, independent app instance (like another Lambda copy)
-// backed by the same database.
 async function startSecondInstance(db, { clock } = {}) {
   const app = createApp({ db, mailer: createMailer(db, { delayMs: 5 }), clock });
   const server = await new Promise((resolve) => {
@@ -35,8 +33,6 @@ test('stats counts leads already in the database on a fresh instance', async () 
   const t = await startTestServer();
   const second = await startSecondInstance(t.db);
   try {
-    // A lead created through another instance / process: it is in the DB,
-    // but this instance's memory has never seen a POST.
     insertLead(t.db, 'Existing', new Date().toISOString());
 
     assert.deepEqual((await t.request('/api/stats')).body, { leadsToday: 1 });
