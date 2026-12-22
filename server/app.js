@@ -62,15 +62,21 @@ export function createApp({ db, mailer = createMailer(db), clock = () => new Dat
 
   app.get('/api/leads', requireUser, (req, res) => {
     const scope = leadScope(req.user);
-    const leads = db
-      .prepare(`SELECT * FROM leads WHERE ${scope.where} ORDER BY created_at DESC`)
+    // One query for the whole list: join the owner and aggregate the
+    // notes counts up front instead of querying per lead (N+1), which
+    // costs a network round trip each against the hosted database.
+    const rows = db
+      .prepare(
+        `SELECT leads.*, users.name AS owner_name, COALESCE(notes_agg.notes_count, 0) AS notes_count
+         FROM leads
+         LEFT JOIN users ON users.id = leads.owner_id
+         LEFT JOIN (
+           SELECT lead_id, COUNT(*) AS notes_count FROM notes GROUP BY lead_id
+         ) AS notes_agg ON notes_agg.lead_id = leads.id
+         WHERE ${scope.where}
+         ORDER BY leads.created_at DESC`,
+      )
       .all(...scope.params);
-
-    const rows = leads.map((lead) => {
-      const owner = lead.owner_id ? db.prepare('SELECT name FROM users WHERE id = ?').get(lead.owner_id) : null;
-      const { count } = db.prepare('SELECT COUNT(*) AS count FROM notes WHERE lead_id = ?').get(lead.id);
-      return { ...lead, owner_name: owner?.name ?? null, notes_count: count };
-    });
 
     res.json(rows);
   });
